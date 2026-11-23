@@ -178,7 +178,6 @@ td.assess{width:24%;color:var(--muted)}
         <button type="button" class="btn" id="back-btn">← 修改勾選</button>
         <label class="subj" for="stage">學習階段（選填）<select id="stage"></select></label>
         <label class="subj" for="subject">學科（選填）<select id="subject"></select></label>
-        <button type="button" class="btn" id="copy-btn">複製表格</button>
         <button type="button" class="btn primary" id="dl-btn">下載 Word 檔</button>
       </div>
     </div>
@@ -640,7 +639,7 @@ function renderTable(){
   const has = selected.size > 0;
   $('empty').hidden = has;
   $('table-wrap').hidden = !has;
-  $('copy-btn').disabled = !has; $('dl-btn').disabled = !has;
+  $('dl-btn').disabled = !has;
   $('picked').innerHTML = [...selected].map(id=>`<span class="pill" data-p="${TAG_DIM[id]}">${TAG[id].label}</span>`).join('');
   let last = '';
   $('rows').innerHTML = rows.map(m=>{
@@ -656,12 +655,6 @@ function renderTable(){
   }).join('');
 }
 
-function tsv(){
-  const cols = ['UDL 原則','對應的學生需求','建議策略','做法說明'].concat(stage?[STG[stage]+'的做法']:[],subject?[shortSubj()+'舉例']:[],['評量調整']);
-  const lines = [cols.join('\t')];
-  matched().forEach(m=>lines.push([PILLAR[m.s.pillar].name.replace('　',' '), m.hits.map(id=>TAG[id].label).join('、'), m.s.title, m.s.description].concat(stage?[m.s.st[stage]]:[],subject?[m.s.ex[subject].join('；')]:[],[m.s.assessmentTip]).join('\t')));
-  return lines.join('\n');
-}
 // APP-END
 
 // DOCX-START
@@ -716,19 +709,12 @@ $('toggle-all').addEventListener('click',()=>{
 });
 $('stage').addEventListener('change',e=>{ stage = e.target.value; renderSubjects(); save(); renderTable(); });
 $('subject').addEventListener('change',e=>{ subject = e.target.value; save(); renderTable(); });
-$('copy-btn').addEventListener('click',async()=>{
-  const text = tsv(); let ok = false;
-  try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){
-    try{ const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(e2){}
-  }
-  $('feedback').textContent = ok ? '已複製。' : '無法自動複製，請直接選取表格複製。';
-});
 
 let downloadsCap = null;
 if(window.claude && typeof window.claude.use === 'function'){ window.claude.use('downloads').then(d=>{downloadsCap=d;}).catch(()=>{}); }
 $('dl-btn').addEventListener('click', async()=>{
   const fb = $('feedback');
-  if(!window.docx){ fb.textContent = 'Word 產生元件沒有載入，請重新整理頁面再試，或先用「複製表格」。'; return; }
+  if(!window.docx){ fb.textContent = 'Word 產生元件沒有載入，請重新整理頁面再試。'; return; }
   const labels = {}; [...selected].forEach(id=>labels[id]=TAG[id].label);
   const names = {}; Object.keys(PILLAR).forEach(k=>names[k]=PILLAR[k].name.replace('　',' '));
   try{
@@ -742,7 +728,7 @@ $('dl-btn').addEventListener('click', async()=>{
     }
     fb.textContent = '已下載 Word 檔。';
   }catch(e){
-    fb.textContent = e && e.code === 'declined' ? '已取消下載。' : '下載沒有成功，請再試一次，或先用「複製表格」。';
+    fb.textContent = e && e.code === 'declined' ? '已取消下載。' : '下載沒有成功，請再試一次。';
   }
 });
 
