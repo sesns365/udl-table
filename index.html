@@ -627,6 +627,30 @@ STRATEGIES.forEach(s=>{ s.ex = {}; SUBJECTS.forEach(([k])=>{ s.ex[k] = (EX[s.id]
   STRATEGIES.forEach(s=>{ if(!ADJ[s.id]) throw new Error('no adj '+s.id); s.adj = ADJ[s.id].split(' ').map(x=>'學習'+x); });
 })();
 
+// 第四輪：臺灣用語與現場制度校正
+const STAGE_GRADE = {g1:'（一、二年級）', g2:'（三、四年級）', g3:'（五、六年級）', g4:'（七至九年級）'};
+(function(){
+  const get = id => STRATEGIES.find(s=>s.id===id);
+  const set = (id,a,b,key='description') => { const s=get(id); if(!s[key].includes(a)) throw new Error('no match '+id+' '+a); s[key]=s[key].replace(a,b); };
+  const setEx = (id,k,a,b) => { const s=get(id), i=s.ex[k].indexOf(a); if(i<0) throw new Error('no ex '+id+k); s.ex[k][i]=b; };
+  const setSt = (id,k,a,b) => { const s=get(id); if(!s.st[k].includes(a)) throw new Error('no st '+id+k); s.st[k]=s.st[k].replace(a,b); };
+  // 非臺灣用語
+  setEx('act_tools_3','ma','板演改用座位小白板','上台演算改用座位上的小白板');
+  setEx('act_ef_1','te','製作依工序卡逐步進行','製作時依步驟卡逐步進行');
+  setSt('act_tools_3','g4','專科教室、實驗室、工場','專科教室、實驗室、生活科技教室');
+  setSt('eng_safety_1','g4','實驗室、工場、家政教室','實驗室、生活科技教室、家政教室');
+  set('rep_5','調頻（FM）系統','FM 調頻系統');
+  DIMS.forEach(d=>d.cats.forEach(c=>c.tags.forEach(t=>{ if(t[0]==='lang_culture') t[2]=t[2].replace('返國學生','從國外返臺的學生'); })));
+  // 文句修正
+  set('eng_motive_2','連結學生的生活經驗，和興趣，','連結學生的生活經驗和興趣，');
+  // 符合臺灣成績與評量調整制度
+  set('eng_emo_2','訂正後的表現可以加回分數','訂正後的表現可以納入平時成績','assessmentTip');
+  set('rep_3','可以報讀題目，這不算幫忙作答。','平時評量可以報讀題目，這不算幫忙作答；段考是否報讀，依學生的 IEP 決議辦理。','assessmentTip');
+  set('act_ef_4','給足等待和作答時間；','平時評量給足等待和作答時間（段考延長時間依學生的 IEP 決議辦理）；','assessmentTip');
+  // 課綱名稱：本土語文／臺灣手語／新住民語文
+  SUBJECTS.find(x=>x[0]==='na')[1] = '本土語文／臺灣手語／新住民語文';
+})();
+
 const PILLAR = {
   representation:{name:'原則一　多元表徵',sub:'教材怎麼呈現'},
   action:{name:'原則二　多元行動與表達',sub:'學生怎麼做、怎麼表達'},
@@ -645,7 +669,8 @@ try{
 }catch(e){}
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify({tags:[...selected],cues:showCues,subject,stage})); }catch(e){} }
 const $ = id => document.getElementById(id);
-const shortSubj = () => SUBJ[subject].replace(/（.*/, '');
+const subjLabel = (k,v) => (k==='na' && stage==='g4') ? '本土語文／臺灣手語' : v;
+const shortSubj = () => subjLabel(subject, SUBJ[subject]).replace(/（.*/, '');
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
 function renderPicker(){
@@ -662,7 +687,7 @@ function renderPicker(){
     </div>`).join('');
   $('dims').classList.toggle('hide-cues', !showCues);
   $('cue-toggle').checked = showCues;
-  $('stage').innerHTML = '<option value="">不指定</option>' + STAGES.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('stage').innerHTML = '<option value="">不指定</option>' + STAGES.map(([k,v])=>`<option value="${k}">${v}${STAGE_GRADE[k]}</option>`).join('');
   $('stage').value = stage;
   renderSubjects();
   updateCounts();
@@ -670,7 +695,7 @@ function renderPicker(){
 function renderSubjects(){
   const list = SUBJECTS.filter(([k])=>!stage || STAGE_SUBJ[stage].includes(k));
   if(subject && !list.some(([k])=>k===subject)) subject = '';
-  $('subject').innerHTML = '<option value="">不指定</option>' + list.map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('subject').innerHTML = '<option value="">不指定</option>' + list.map(([k,v])=>`<option value="${k}">${subjLabel(k,v)}</option>`).join('');
   $('subject').value = subject;
 }
 function updateCounts(){
@@ -750,7 +775,7 @@ function buildDocx(D, rows, tagLabels, pillarName, subjName, subjKey, stageName,
     properties:{page:{size:{width:11906,height:16838,orientation:D.PageOrientation.LANDSCAPE}, margin:{top:850,bottom:850,left:850,right:850}}},
     children:[
       para(run('UDL 建議分析表',{bold:true,size:32}), {spacing:{after:120}}),
-      para([run('班級：',{bold:true}), run('　　　　　　　　'), run('學習階段：',{bold:true}), run((stageName||'　　　　')+'　　　　'), run('學科：',{bold:true}), run((subjName||'　　　　')+'　　　　'), run('單元：',{bold:true}), run('　　　　　　　　　　　　'), run('日期：',{bold:true})]),
+      para([run('填寫教師：',{bold:true}), run('　　　　　　　　'), run('班級：',{bold:true}), run('　　　　　　　　'), run('學習階段：',{bold:true}), run((stageName||'　　　　')+'　　　　'), run('學科：',{bold:true}), run((subjName||'　　　　')+'　　　　'), run('單元：',{bold:true}), run('　　　　　　　　　　　　'), run('日期：',{bold:true})]),
       para([run('勾選的學習需求：',{bold:true}), run(Object.keys(tagLabels).map(id=>tagLabels[id]).join('、'))], {spacing:{after:160}}),
       new D.Table({rows:[head].concat(body), width:{size:W.reduce((a,b)=>a+b), type:D.WidthType.DXA}, columnWidths:W, layout:D.TableLayoutType.FIXED})
     ]}]});
@@ -788,7 +813,7 @@ $('dl-btn').addEventListener('click', async()=>{
   const names = {}; Object.keys(PILLAR).forEach(k=>names[k]=PILLAR[k].name.replace('　',' '));
   try{
     const blob = await docx.Packer.toBlob(buildDocx(docx, matched(), labels, names, subject?shortSubj():'', subject, stage?STG[stage]:'', stage));
-    const filename = 'UDL建議分析表' + (subject ? '_'+shortSubj().replace(/[／\/]/g,'及') : '') + '.docx';
+    const filename = 'UDL建議分析表' + (subject ? '_'+shortSubj().replace(/[／\/]/g,'、') : '') + '.docx';
     if(downloadsCap){
       await downloadsCap.save({filename, data: blob});
     }else{
