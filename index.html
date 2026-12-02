@@ -115,7 +115,9 @@ td.strat b{display:block;font-size:1.02rem;margin-bottom:2px}
 .stg span{display:block;font-size:.8rem;font-weight:700;color:var(--brand-deep)}
 .ex span{display:block;font-size:.8rem;font-weight:700;color:var(--accent-ink)}
 .ex ul{margin:0;padding-left:1.2em}
-.code{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.adj{font-size:.76rem;font-weight:700;padding:0 8px;border-radius:4px;border:1px solid var(--line);color:var(--muted);background:var(--bg)}
+.code{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
 td.assess{width:24%;color:var(--muted)}
 
 .refs{font-size:.9rem;color:var(--muted)}
@@ -563,6 +565,68 @@ eng_emo_2:{zh:'作文可以修改後再交|聽寫可以重測|回饋先講寫得
 };
 STRATEGIES.forEach(s=>{ s.ex = {}; SUBJECTS.forEach(([k])=>{ s.ex[k] = (EX[s.id]||EX2[s.id]||EX3[s.id])[k].split('|'); }); });
 
+// 第三輪檢核：依 UDL 3.0、特教課程實施規範（課程調整四向度）與正向行為支持文獻增修
+(function(){
+  const get = id => STRATEGIES.find(s=>s.id===id);
+  const set = (id,a,b,key='description') => { const s=get(id); if(!s[key].includes(a)) throw new Error('no match '+id); s[key]=s[key].replace(a,b); };
+
+  // 1. 考量點編號校正
+  get('rep_7').udlCode = 'UDL 3.2 / 5.3';
+  get('rep_8').udlCode = 'UDL 3.2 / 6.3';
+  get('rep_culture').udlCode = 'UDL 1.3 / 2.3 / 2.4 / 3.3';
+  get('eng_advocacy').udlCode = 'UDL 7.1 / 9.1 / 9.2';
+
+  // 2. 維持高期待：難度可選不是降低目標
+  set('eng_motive_1','讓學生選一個「努力一下就做得到」的版本。','讓學生選一個「努力一下就做得到」的版本。三種版本都對準同一個學習重點，差別在支持的多寡和延伸的深度，不是降低要求。');
+
+  // 3. 補上臺灣現場可用的資源
+  set('rep_3','補足語言和生活經驗的落差。','補足語言和生活經驗的落差。視覺或閱讀有困難的學生，可以透過學校特教組申請大字書、點字書或有聲書等適性教材。');
+  set('act_tools_1','不必全靠手的控制。','不必全靠手的控制。需要專業輔具時，可以透過學校特教組申請評估與借用。');
+
+  // 4. 新增需求：上課出現干擾行為
+  DIMS.find(d=>d.p==='engagement').cats[0].tags.push(['beh_disrupt','上課出現干擾行為','大聲說話、隨意離座、拒絕做事，或和同學起衝突，影響自己和同學上課']);
+  ['eng_safety_1','eng_regulate','eng_safety_2','eng_motive_1'].forEach(id=>get(id).tags.push('beh_disrupt'));
+
+  // 5. 新增策略：正向行為支持
+  const pbs = S('eng_pbs','engagement','7.4 / 9.1 / 9.2','先找原因，再預防和教替代行為',
+    '學生出現干擾或情緒行為時，先觀察發生前的情境、行為本身和之後得到的結果，找出他是想逃避什麼，還是想得到什麼。再從調整環境和任務難度來預防，並教他一個能達到同樣目的、比較適當的做法（例如用休息卡代替摔東西），做到時立刻肯定。',
+    '行為狀況另外記錄，不直接扣學科成績；觀察替代做法的使用次數有沒有增加。',
+    ['beh_disrupt','emo_regulate','att_impulse','emo_change','emo_sensory','att_switch','emo_anxiety']);
+  pbs.st = {
+    g1:'用圖卡和固定流程預防，學生做對時立刻具體稱讚',
+    g2:'和學生一起找出容易出狀況的時段和原因，教一個替代做法（如舉手、拿休息卡）',
+    g3:'讓學生參與訂定行為目標，用自我記錄表追蹤',
+    g4:'和導師、科任老師與輔導室訂定一致的處理方式；處理時保留學生的面子，不在全班面前對質'
+  };
+  const PBS_EX = {
+    zh:'寫作文前就出狀況時，先給開頭句降低難度|朗讀前先預告順序，避免臨時點名|用「先寫三行，再休息一下」的約定',
+    en:'口說活動前先讓學生預習句子|遊戲輸了容易生氣時，事先約定冷靜方式|用集點肯定守規矩的表現',
+    na:'對話練習先兩人練再上台|說錯被笑時立即處理，並重申規則|肯定願意開口的行為',
+    ma:'題目太難引發拒做時，先給一題做得到的題目|用「做完五題可以選一項小任務」的約定|記錄哪一種題型最容易出狀況',
+    li:'戶外活動前先說明規則並演練|排隊、等待時給學生一個小任務|守規矩時立刻具體稱讚',
+    so:'小組討論前先分配角色，減少爭執|觀察是不是資料太多造成放棄|用自我檢核表記錄上課表現',
+    sc:'實驗等待時間長容易出狀況，安排等待時的任務|器材不夠時事先說好輪流順序|做對安全步驟時立刻肯定',
+    ar:'作品被批評容易失控時，回饋先私下給|共用器材前先約定使用順序|提供可以暫時休息的位置',
+    in:'用情境演練練習替代做法|班級公約由學生一起訂|衝突後用固定步驟回顧',
+    pe:'比賽輸贏容易失控時，賽前先約定冷靜方式|分隊由老師安排，減少爭執|遵守規則和展現運動家精神時給予肯定',
+    te:'電腦使用規則事先講清楚並貼出|程式出錯容易放棄時，提供除錯步驟卡|專注完成任務時給予具體肯定'
+  };
+  pbs.ex = {}; Object.keys(PBS_EX).forEach(k=>pbs.ex[k]=PBS_EX[k].split('|'));
+  STRATEGIES.splice(STRATEGIES.findIndex(s=>s.pillar==='engagement'),0,pbs);
+
+  // 6. 標示課程調整向度（特殊教育課程實施規範：學習內容、學習歷程、學習環境、學習評量）
+  const ADJ = {
+    rep_1:'歷程',rep_2:'歷程',rep_3:'歷程 環境',rep_4:'歷程',rep_5:'環境',rep_6:'歷程',rep_7:'歷程',rep_8:'歷程',
+    rep_culture:'內容',rep_transfer:'歷程',
+    act_ef_1:'內容 歷程',act_ef_2:'環境',act_ef_3:'歷程',act_ef_4:'歷程 環境',act_ef_5:'歷程',
+    act_tools_1:'環境',act_tools_2:'環境',act_tools_3:'環境',act_assess_1:'評量',act_assess_2:'環境 評量',
+    act_ref:'環境',act_goal:'歷程',
+    eng_motive_1:'內容',eng_motive_2:'內容 歷程',eng_ext:'內容',eng_safety_1:'環境',eng_safety_2:'環境',
+    eng_emo_1:'歷程',eng_emo_2:'環境 評量',eng_regulate:'歷程',eng_belong:'環境',eng_advocacy:'歷程',eng_pbs:'環境 歷程'
+  };
+  STRATEGIES.forEach(s=>{ if(!ADJ[s.id]) throw new Error('no adj '+s.id); s.adj = ADJ[s.id].split(' ').map(x=>'學習'+x); });
+})();
+
 const PILLAR = {
   representation:{name:'原則一　多元表徵',sub:'教材怎麼呈現'},
   action:{name:'原則二　多元行動與表達',sub:'學生怎麼做、怎麼表達'},
@@ -655,7 +719,7 @@ function renderTable(){
     const st = stage ? `<div class="stg"><span>${STG[stage]}的做法</span>${esc(s.st[stage])}</div>` : '';
     return `<tr data-p="${s.pillar}">${head}
       <td class="need" data-label="對應的學生需求">${m.hits.map(id=>`<span class="pill" data-p="${TAG_DIM[id]}">${TAG[id].label}</span>`).join('')}${m.hits.length>1?`<span class="multi">一次回應 ${m.hits.length} 項需求</span>`:''}</td>
-      <td class="strat" data-label="建議策略與做法"><b>${s.title}</b>${s.description}${st}${ex}<div class="code">${s.udlCode}</div></td>
+      <td class="strat" data-label="建議策略與做法"><b>${s.title}</b>${s.description}${st}${ex}<div class="meta">${s.adj.map(x=>'<span class="adj">'+x+'</span>').join('')}<span class="code">${s.udlCode}</span></div></td>
       <td class="assess" data-label="評量調整">${s.assessmentTip}</td></tr>`;
   }).join('');
 }
@@ -679,7 +743,7 @@ function buildDocx(D, rows, tagLabels, pillarName, subjName, subjKey, stageName,
     cell([para(run(m.s.title,{bold:true})), para(run(m.s.description))]
       .concat(stageKey ? [para([run(stageName+'的做法：',{bold:true}), run(m.s.st[stageKey])])] : [])
       .concat(subjKey ? [para(run(subjName+'舉例',{bold:true}))].concat(m.s.ex[subjKey].map(x=>para(run('・'+x)))) : [])
-      .concat([para(run(m.s.udlCode,{size:16,color:'666666'}))]), 2),
+      .concat([para(run('調整向度：'+m.s.adj.join('、')+'　｜　'+m.s.udlCode,{size:16,color:'666666'}))]), 2),
     cell([para(run(m.s.assessmentTip))], 3)
   ]}));
   return new D.Document({sections:[{
