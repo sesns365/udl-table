@@ -651,10 +651,13 @@ const STAGE_GRADE = {g1:'（一、二年級）', g2:'（三、四年級）', g3:
   SUBJECTS.find(x=>x[0]==='na')[1] = '本土語文／臺灣手語／新住民語文';
 })();
 
+// 原則順序：多元參與放最前面
+DIMS.sort((x,y)=>['engagement','representation','action'].indexOf(x.p)-['engagement','representation','action'].indexOf(y.p));
+
 const PILLAR = {
-  representation:{name:'原則一　多元表徵',sub:'教材怎麼呈現'},
-  action:{name:'原則二　多元行動與表達',sub:'學生怎麼做、怎麼表達'},
-  engagement:{name:'原則三　多元參與',sub:'怎麼維持動機與投入'}
+  engagement:{name:'原則一　多元參與',sub:'怎麼維持動機與投入'},
+  representation:{name:'原則二　多元表徵',sub:'教材怎麼呈現'},
+  action:{name:'原則三　多元行動與表達',sub:'學生怎麼做、怎麼表達'}
 };
 const TAG = {}, TAG_DIM = {};
 DIMS.forEach(d=>d.cats.forEach(c=>c.tags.forEach(([id,label,cue])=>{TAG[id]={label,cue};TAG_DIM[id]=d.p;})));
@@ -718,7 +721,7 @@ function show(view){
 
 function matched(){
   const out = [];
-  ['representation','action','engagement'].forEach(p=>{
+  ['engagement','representation','action'].forEach(p=>{
     const list = STRATEGIES.filter(s=>s.pillar===p)
       .map(s=>({s,hits:s.tags.filter(t=>selected.has(t))}))
       .filter(m=>m.hits.length);
